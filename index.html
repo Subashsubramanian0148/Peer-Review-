@@ -51,7 +51,17 @@ button:disabled{opacity:.55;cursor:default}
 .tag p{margin:0}
 #status{margin-top:14px;text-align:center;color:var(--muted);font-size:14px;min-height:1.4em}
 #status.err{color:var(--warn)}
-#result{margin-top:36px}
+#result{padding-top:8px}
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+.rtop .chip{margin:0}
+.back{padding-left:0!important;text-decoration:none!important}
+.rtitle{margin:0 0 32px;font:400 44px/1.1 var(--serif);letter-spacing:-.01em;color:var(--head)}
+.rtitle em{font-style:italic}
+.rtitle:focus{outline:none}
+.card .num{display:block;margin-bottom:14px;font:400 15px/1 var(--serif);font-style:italic;color:var(--muted)}
+.card .txt{font-size:17px;line-height:1.55}
+#rStatus{margin-top:12px;color:var(--muted);font-size:14px;min-height:1.4em}
+.viewsaved{margin:6px 0 0;text-align:center}
 .opener{margin:0 0 20px;font:500 22px/1.45 Geist,Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px -14px rgba(0,0,0,.14);padding:20px 24px;margin-bottom:14px}
 .card p{margin:0}
@@ -70,7 +80,7 @@ details details summary{color:var(--ink)}
 .past-dump .lbl{margin-bottom:4px}
 #fallback{min-height:120px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;font-size:14px;overflow:auto;resize:vertical}
 @media (prefers-reduced-motion:no-preference){.circle,.pill,.ico{transition:transform .15s,opacity .15s,color .15s}.circle:hover:not(:disabled){transform:scale(1.05)}.circle[aria-busy="true"]::after{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
-@media (max-width:480px){h1{font-size:40px;margin-bottom:32px}.papers{display:none}.card-in{padding:20px 18px 16px;border-radius:26px}textarea{font-size:16px}.hint{display:none}.opener{font-size:22px}.wrap{padding-top:7vh}}
+@media (max-width:480px){h1{font-size:40px;margin-bottom:32px}.papers{display:none}.card-in{padding:20px 18px 16px;border-radius:26px}textarea{font-size:16px}.hint{display:none}.opener{font-size:22px}.rtitle{font-size:32px}.wrap{padding-top:7vh}}
 @media (prefers-reduced-motion:no-preference){
 @keyframes rise{from{opacity:0;transform:translateY(16px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
 @keyframes glowUp{from{opacity:0;transform:translateY(30%) scaleX(1.15)}to{opacity:1;transform:translateY(0) scaleX(1.15)}}
@@ -94,6 +104,7 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
   <div class="glow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="grain" aria-hidden="true"></div>
   <div class="wrap">
+   <div id="home">
     <h1><span>Your whole week</span><span>turned into <em>what to say</em></span></h1>
     <div class="cardwrap">
       <div class="papers" aria-hidden="true">
@@ -115,9 +126,19 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     </div>
     <div class="tag"><p>Get back the challenges you faced while working, and how you solved them.</p><p>Ready to say in your review call.</p></div>
     <div id="status" role="status" aria-live="polite"></div>
-    <section id="result" hidden aria-label="What to say">
-      <p class="lbl rlabel" id="rLabel">What to say</p>
-      <div class="opener" id="opener"></div>
+    <p class="viewsaved"><button id="viewSaved" class="pill ghost" type="button" hidden>See this week&rsquo;s result &rarr;</button></p>
+    <details id="pastBox" hidden>
+      <summary>Past weeks</summary>
+      <div id="past"></div>
+    </details>
+   </div>
+    <section id="result" hidden aria-labelledby="rTitle">
+      <div class="rtop">
+        <button id="back" class="pill ghost back" type="button">&larr; Back</button>
+        <span class="chip" id="rWeek">This week</span>
+      </div>
+      <h2 class="rtitle" id="rTitle" tabindex="-1">The challenges, and <em>how we solved them</em></h2>
+      <div id="opener" hidden></div>
       <div id="cards"></div>
       <div class="row">
         <button id="copy" class="pill fill" type="button">Copy</button>
@@ -125,11 +146,8 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
         <button id="reset2" class="pill ghost" type="button">Reset</button>
       </div>
       <textarea id="fallback" hidden readonly aria-label="Text to copy"></textarea>
+      <div id="rStatus" role="status" aria-live="polite"></div>
     </section>
-    <details id="pastBox" hidden>
-      <summary>Past weeks</summary>
-      <div id="past"></div>
-    </details>
   </div>
 </div>
 
@@ -153,7 +171,7 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
   var WEEK = weekId();
   (function () {
     var p = WEEK.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
-    try { var wl = "Week of " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); $("weekChip").textContent = wl; $("rLabel").textContent = "What to say \u00b7 " + wl; } catch (e) {}
+    try { var wl = "Week of " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); $("weekChip").textContent = wl; $("rWeek").textContent = wl; } catch (e) {}
   })();
   function grow() { dump.style.height = "auto"; dump.style.height = Math.max(110, dump.scrollHeight) + "px"; }
   dump.addEventListener("input", grow);
@@ -163,7 +181,8 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     dump.value = ""; grow();
     current = null;
     cardsEl.textContent = ""; openerEl.textContent = "";
-    resultEl.hidden = true; fallback.hidden = true;
+    fallback.hidden = true; viewSaved.hidden = true;
+    showHome();
     setStatus("");
     dump.focus();
     if (db) {
@@ -194,23 +213,42 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
 
   function fillCards(box, data) {
     box.textContent = "";
-    data.items.forEach(function (it) {
+    data.items.forEach(function (it, i) {
       var c = el("div", "card");
-      if (it.work) { var p0 = el("p"); p0.append(el("span", "lbl", "While working on"), document.createTextNode(it.work)); c.append(p0); }
-      var p1 = el("p"); p1.append(el("span", "lbl", "Challenge I faced"), document.createTextNode(it.challenge));
+      c.append(el("span", "num", (i < 9 ? "0" : "") + (i + 1)));
+      var p1 = el("p"); p1.append(el("span", "lbl", "The challenge"), el("span", "txt", it.challenge));
       var p2 = el("p");
-      var sol = el("span", it.solution === "Still working on it" ? "pending" : "", it.solution);
-      p2.append(el("span", "lbl", "How I overcame it"), sol);
+      var sol = el("span", "txt" + (it.solution === "Still working on it" ? " pending" : ""), it.solution);
+      p2.append(el("span", "lbl", "How we solved it"), sol);
       c.append(p1, p2);
       box.append(c);
     });
   }
 
+  var homeEl = $("home"), rStatus = $("rStatus"), viewSaved = $("viewSaved");
   function render(data) {
     current = data;
     openerEl.textContent = data.opener;
     fillCards(cardsEl, data);
-    resultEl.hidden = false;
+    viewSaved.hidden = false;
+  }
+  function showResult(push) {
+    if (!current) return;
+    homeEl.hidden = true; resultEl.hidden = false; rStatus.textContent = ""; fallback.hidden = true;
+    window.scrollTo(0, 0);
+    if (push) { try { history.pushState({ view: "result" }, ""); } catch (e) {} }
+    try { $("rTitle").focus({ preventScroll: true }); } catch (e) {}
+  }
+  function showHome() {
+    resultEl.hidden = true; homeEl.hidden = false;
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", function () { if (!resultEl.hidden) showHome(); });
+  function goHome() {
+    if (resultEl.hidden) return;
+    var st = null; try { st = history.state; } catch (e) {}
+    if (st && st.view === "result") { try { history.back(); return; } catch (e) {} }
+    showHome();
   }
 
   function buildPrompt(text) {
@@ -223,7 +261,7 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
       "- Use only facts in the dump. Do not invent anything. If unclear, keep my own wording.",
       "- First person, plain simple words, easy to say aloud. Short sentences.",
       "- work: a few words naming the task I was doing when this happened (for example 'the login page redesign'). Empty string if not clear.",
-      "- challenge: one sentence about the difficulty I faced (for example 'I did not know how ... worked' or 'The ... kept blocking me').",
+      "- challenge: one or two sentences: what I was doing and the difficulty I faced, so it makes sense on its own (for example 'While building the login page, I did not know how ... worked').",
       "- solution: one or two sentences on how I got past it. If the dump mentions the difficulty but not how I got past it, use exactly: Still working on it",
       "- opener: one sentence I can say first, like 'This week, while working on ..., the main challenge I faced was ...'.",
       "- Skip work that went smoothly. Do not list plain task completions.",
@@ -253,7 +291,7 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     if (!sample) { setStatus("Asking Claude is not available here.", true); return; }
     ctl = new AbortController();
     setRunning(true);
-    setStatus("");
+    setStatus("Reading your week\u2026");
     try {
       var out = await sample.json(buildPrompt(text), { signal: ctl.signal, cache: false });
       var items = cleanItems(out && out.items);
@@ -261,6 +299,8 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
       if (!items.length) { setStatus("I could not find a clear challenge in this. Add a few more details and try again.", true); return; }
       if (!opener) opener = "This week my main challenge was: " + items[0].challenge;
       render({ opener: opener, items: items });
+      setStatus("");
+      showResult(true);
       await save(text, opener, items);
     } catch (e) {
       var code = e && e.code;
@@ -277,19 +317,19 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
   }
 
   async function save(text, opener, items) {
-    if (!db) { setStatus("Done. Note: this will not be saved here."); return; }
+    if (!db) { rStatus.textContent = "Note: this will not be saved here."; return; }
     try {
       await db.doc("reviews/" + WEEK).set({ week: WEEK, dump: text, opener: opener, items: items, updatedAt: new Date().toISOString() });
-      setStatus("Saved for this week.");
+      rStatus.textContent = "Saved for this week.";
     } catch (e) {
-      setStatus("Done, but saving failed.", true);
+      rStatus.textContent = "Saving failed. Your result is still here.";
     }
   }
 
   function plainText() {
     if (!current) return "";
-    var parts = [current.opener];
-    current.items.forEach(function (it) { parts.push((it.work ? "While working on: " + it.work + "\n" : "") + "Challenge I faced: " + it.challenge + "\nHow I overcame it: " + it.solution); });
+    var parts = [];
+    current.items.forEach(function (it, i) { parts.push((i + 1) + ". The challenge: " + it.challenge + "\nHow we solved it: " + it.solution); });
     return parts.join("\n\n");
   }
 
@@ -297,11 +337,11 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     var t = plainText();
     try {
       await navigator.clipboard.writeText(t);
-      setStatus("Copied.");
+      rStatus.textContent = "Copied.";
       fallback.hidden = true;
     } catch (e) {
       fallback.value = t; fallback.hidden = false; fallback.focus(); fallback.select();
-      setStatus("Press Cmd/Ctrl+C to copy the selected text.");
+      rStatus.textContent = "Press Cmd/Ctrl+C to copy the selected text.";
     }
   }
 
@@ -332,17 +372,19 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
       if (mine && !running) {
         var v = mine.data() || {}, items = cleanItems(v.items);
         if (!dump.value && typeof v.dump === "string") { dump.value = v.dump; grow(); }
-        if (items.length && typeof v.opener === "string") { render({ opener: v.opener, items: items }); setStatus("Loaded this week’s saved result."); }
+        if (items.length && typeof v.opener === "string") { render({ opener: v.opener, items: items }); }
       }
     }
     renderPast(snap.docs);
   }
 
   go.addEventListener("click", run);
-  againBtn.addEventListener("click", run);
+  againBtn.addEventListener("click", function () { goHome(); setTimeout(run, 0); });
+  $("back").addEventListener("click", goHome);
+  viewSaved.addEventListener("click", function () { showResult(true); });
   stopBtn.addEventListener("click", function () { if (ctl) ctl.abort(); });
   copyBtn.addEventListener("click", copy);
-  $("reset2").addEventListener("click", function () { $("reset").click(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  $("reset2").addEventListener("click", function () { goHome(); $("reset").click(); });
   dump.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); }
   });
