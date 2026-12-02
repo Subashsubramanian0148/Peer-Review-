@@ -25,11 +25,23 @@ Write everything you remember from your week, in any language, however messy. We
    - **← Back** (or the browser's back button) – returns to your notes
 5. When you reopen the app, a **See this week's result →** link takes you back to this week's saved result.
 
+## Run it on your own computer (free, with Groq)
+
+The app works anywhere. Outside claude.ai it uses **your own Groq API key**.
+
+1. Get a free key at [console.groq.com/keys](https://console.groq.com/keys).
+2. Download this repo (Code → Download ZIP) and open `index.html` in your browser.
+   Or open the hosted copy if this repo has GitHub Pages turned on.
+3. Paste your key in the **Your Groq API key** box and press **Save**.
+4. Type your week and press the arrow.
+
+Your key is saved only in your browser and sent only to Groq. Your weeks are saved in that same browser, so they don't move to another device. Use **Change Groq key** to remove or replace the key.
+
+On claude.ai the same page uses Claude instead, with no key needed.
+
 ## Files
 
-- `index.html` – the whole app (single file, vanilla HTML/CSS/JS)
+- `index.html` – the ready-to-open app (built from `src/page.html`)
+- `src/page.html` – the source; it is also what gets published to claude.ai
+- `build.py` – run `python3 build.py` after editing `src/page.html` to rebuild `index.html`
 - `app-icon.svg`, `app-icon.png` – app icon
-
-## Note
-
-The app is built as a Claude Artifact. Analysis (Claude) and weekly saving rely on the Claude artifact runtime, so those features only work when the page is opened on claude.ai.

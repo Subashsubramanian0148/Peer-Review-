@@ -1,3 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="app-icon.svg" type="image/svg+xml">
+<style>*,*::before,*::after{box-sizing:border-box}</style>
+</head>
+<body>
 <title>Weekly Review Log</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -47,6 +56,13 @@ button:disabled{opacity:.55;cursor:default}
 #stop svg{fill:currentColor;stroke:none;width:18px;height:18px}
 .circle[aria-busy="true"]::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;border-top-color:var(--muted)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.keybox{max-width:520px;margin:28px auto 0;padding:18px 20px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.keybox label{display:block;font-weight:500;font-size:14px;margin-bottom:8px}
+.keyrow{display:flex;gap:8px}
+.keyrow input{flex:1;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:14px}
+.keyrow input:focus-visible{outline:1px solid var(--ring)}
+.keynote{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.keynote a{color:inherit}
 .tag{margin:34px auto 0;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
 .tag p{margin:0}
 #status{margin-top:14px;text-align:center;color:var(--muted);font-size:14px;min-height:1.4em}
@@ -130,7 +146,16 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
       </div>
     </div>
     <div class="tag"><p>Get back the challenges you faced while working, and how you solved them.</p><p>Ready to say in your review call.</p></div>
+    <div id="keyBox" class="keybox" hidden>
+      <label for="groqKey">Your Groq API key</label>
+      <form class="keyrow" id="keyForm">
+        <input id="groqKey" type="password" placeholder="gsk_&hellip;" autocomplete="off" spellcheck="false">
+        <button class="pill fill" type="submit">Save</button>
+      </form>
+      <p class="keynote">Saved only in this browser and sent only to Groq. Get a free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</p>
+    </div>
     <div id="status" role="status" aria-live="polite"></div>
+    <p class="viewsaved"><button id="changeKey" class="pill ghost" type="button" hidden>Change Groq key</button></p>
     <p class="viewsaved"><button id="viewSaved" class="pill ghost" type="button" hidden>See this week&rsquo;s result &rarr;</button></p>
     <details id="pastBox" hidden>
       <summary>Past weeks</summary>
@@ -319,7 +344,11 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     if (running) return;
     var text = dump.value.trim();
     if (!text) { setStatus("Write something first.", true); dump.focus(); return; }
-    if (!sample) { setStatus("Asking Claude is not available here.", true); return; }
+    if (!sample) {
+      if (standalone) { setStatus("Add your Groq API key first.", true); keyInput.focus(); }
+      else setStatus("Asking Claude is not available here.", true);
+      return;
+    }
     ctl = new AbortController();
     setRunning(true);
     setStatus("Reading your week\u2026");
@@ -340,6 +369,11 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
       else if (code === "prompt_too_large") setStatus("That is too long. Please shorten it and try again.", true);
       else if (code === "session_expired") setStatus("Please sign in again, then try again.", true);
       else if (code === "rate_limited") setStatus("Too many tries. Please try again in a minute.", true);
+      else if (code === "bad_key") { lsSet(KEY_STORE, null); useKey(""); setStatus("That Groq key did not work. Please paste a valid key.", true); keyInput.focus(); }
+      else if (code === "network") setStatus("Could not reach Groq. Check your internet and try again.", true);
+      else if (code === "bad_output") setStatus("The answer came back in a strange format. Please try again.", true);
+      else if (code === "bad_model") setStatus("No suitable Groq model is available for this key right now.", true);
+      else if (code === "storage") setStatus("Done, but this browser would not let me save it.", true);
       else setStatus("Something went wrong. Please try again.", true);
     } finally {
       setRunning(false);
@@ -351,7 +385,7 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     if (!db) { rStatus.textContent = "Note: this will not be saved here."; return; }
     try {
       await db.doc("reviews/" + WEEK).set({ week: WEEK, dump: text, opener: opener, items: items, updatedAt: new Date().toISOString() });
-      rStatus.textContent = "Saved for this week.";
+      rStatus.textContent = standalone ? "Saved for this week in this browser." : "Saved for this week.";
     } catch (e) {
       rStatus.textContent = "Saving failed. Your result is still here.";
     }
@@ -421,9 +455,102 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); }
   });
 
+  // ---------- standalone mode: Groq (each person's own key) + weeks saved in this browser
+  var KEY_STORE = "wrl.groqKey", MODEL_STORE = "wrl.groqModel", DATA_STORE = "wrl.reviews";
+  var GROQ = "https://api.groq.com/openai/v1";
+  var PREFERRED = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"];
+  var keyBox = $("keyBox"), keyInput = $("groqKey"), changeKey = $("changeKey"), standalone = false;
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function fail(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
+
+  function extractJson(t) {
+    t = String(t || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "");
+    try { return JSON.parse(t); } catch (e) {}
+    var a = t.indexOf("{"), b = t.lastIndexOf("}");
+    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+    throw fail("bad_output");
+  }
+  async function groqFetch(path, key, opts) {
+    var r;
+    try { r = await fetch(GROQ + path, Object.assign({}, opts, { headers: Object.assign({ "Authorization": "Bearer " + key }, (opts && opts.headers) || {}) })); }
+    catch (e) { if (e && e.name === "AbortError") throw fail("cancelled"); throw fail("network"); }
+    var body = null; try { body = await r.json(); } catch (e) {}
+    if (r.ok) return body;
+    var ecode = body && body.error && (body.error.code || body.error.type) || "";
+    if (r.status === 401 || ecode === "invalid_api_key") throw fail("bad_key");
+    if (r.status === 429) throw fail("rate_limited");
+    if (r.status === 413 || ecode === "context_length_exceeded") throw fail("prompt_too_large");
+    if (r.status === 404 || /model/.test(ecode)) throw fail("bad_model");
+    throw fail("server");
+  }
+  async function pickModel(key) {
+    var list = await groqFetch("/models", key, { method: "GET" });
+    var ids = ((list && list.data) || []).map(function (m) { return m && m.id; }).filter(function (id) { return typeof id === "string" && !/whisper|guard|tts|playai|orpheus|distil|compound/i.test(id); });
+    var best = PREFERRED.filter(function (m) { return ids.indexOf(m) >= 0; })[0]
+      || ids.filter(function (id) { return /120b|70b|maverick|scout|qwen|kimi/i.test(id); })[0] || ids[0];
+    if (!best) throw fail("bad_model");
+    return best;
+  }
+  function makeGroq(key) {
+    async function ask(model, prompt, signal) {
+      var out = await groqFetch("/chat/completions", key, {
+        method: "POST", signal: signal, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: model, temperature: 0.3, messages: [{ role: "user", content: prompt }] })
+      });
+      var msg = out && out.choices && out.choices[0] && out.choices[0].message;
+      return extractJson(msg && msg.content);
+    }
+    return { json: async function (prompt, opts) {
+      var signal = opts && opts.signal;
+      var model = lsGet(MODEL_STORE) || PREFERRED[0];
+      try { return await ask(model, prompt, signal); }
+      catch (e) {
+        if (e.code !== "bad_model") throw e;
+        model = await pickModel(key); lsSet(MODEL_STORE, model);
+        return await ask(model, prompt, signal);
+      }
+    } };
+  }
+  function makeLocalDb() {
+    var listeners = [];
+    function all() { try { var v = JSON.parse(lsGet(DATA_STORE) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
+    function snap() { var a = all(); return { docs: Object.keys(a).map(function (id) { return { id: id, data: function () { return a[id]; } }; }) }; }
+    function write(a) { if (!lsSet(DATA_STORE, JSON.stringify(a))) throw fail("storage"); listeners.forEach(function (f) { try { f(snap()); } catch (e) {} }); }
+    return {
+      doc: function (path) { var id = String(path).split("/")[1]; return {
+        set: async function (v) { var a = all(); a[id] = v; write(a); },
+        delete: async function () { var a = all(); delete a[id]; write(a); }
+      }; },
+      collection: function () { return { onSnapshot: function (f) { listeners.push(f); setTimeout(function () { f(snap()); }, 0); return function () {}; } }; }
+    };
+  }
+  function useKey(key) {
+    sample = key ? makeGroq(key) : null;
+    keyBox.hidden = !!key;
+    changeKey.hidden = !key;
+  }
+  $("keyForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var k = keyInput.value.trim();
+    if (!k) { setStatus("Paste your Groq API key first.", true); keyInput.focus(); return; }
+    lsSet(KEY_STORE, k); lsSet(MODEL_STORE, null); keyInput.value = "";
+    useKey(k); setStatus("Key saved in this browser."); dump.focus();
+  });
+  changeKey.addEventListener("click", function () {
+    lsSet(KEY_STORE, null); lsSet(MODEL_STORE, null); useKey(""); setStatus(""); keyInput.focus();
+  });
+  function startStandalone() {
+    standalone = true;
+    useKey(lsGet(KEY_STORE) || "");
+    db = makeLocalDb();
+    try { db.collection("reviews").onSnapshot(onSnap); } catch (e) {}
+    if (!sample) setStatus("Add your Groq API key below to start.");
+  }
+
   async function init() {
     var c = window.claude;
-    if (!c || typeof c.use !== "function") { setStatus("Running without Claude: I cannot analyse or save here.", true); return; }
+    if (!c || typeof c.use !== "function") { startStandalone(); return; }
     try { sample = await c.use("sample"); } catch (e) { sample = null; }
     try { db = await c.use("db"); } catch (e) { db = null; }
     if (!sample) setStatus("Asking Claude is not available here.", true);
@@ -436,3 +563,6 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
   init();
 })();
 </script>
+
+</body>
+</html>
