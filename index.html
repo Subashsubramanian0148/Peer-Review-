@@ -60,6 +60,11 @@ button:disabled{opacity:.55;cursor:default}
 .rtitle:focus{outline:none}
 .card .num{display:block;margin-bottom:14px;font:400 15px/1 var(--serif);font-style:italic;color:var(--muted)}
 .card .txt{font-size:17px;line-height:1.55}
+.card .lead{font-weight:600;color:var(--ink)}
+.tip{display:flex;flex-wrap:wrap;gap:6px 18px;margin:-16px 0 26px;color:var(--muted);font-size:13px}
+.say{margin:0 0 14px;padding:16px 24px;border:1px dashed var(--line);border-radius:20px}
+.say .txt{margin:0;font-size:17px;line-height:1.55;font-weight:500}
+#sayClose{margin-top:0}
 #rStatus{margin-top:12px;color:var(--muted);font-size:14px;min-height:1.4em}
 .viewsaved{margin:6px 0 0;text-align:center}
 .opener{margin:0 0 20px;font:500 22px/1.45 Geist,Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink)}
@@ -138,8 +143,11 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
         <span class="chip" id="rWeek">This week</span>
       </div>
       <h2 class="rtitle" id="rTitle" tabindex="-1">The challenges, and <em>how we solved them</em></h2>
+      <p class="tip"><span>&uarr; Start each point a little higher</span><span>&darr; Let each sentence fall to a firm end</span><span>&#8214; Pause instead of &ldquo;uh&rdquo;</span></p>
       <div id="opener" hidden></div>
+      <div class="say" id="sayOpen"><span class="lbl">Start with</span><p class="txt" id="openLine"></p></div>
       <div id="cards"></div>
+      <div class="say" id="sayClose"><span class="lbl">End with</span><p class="txt">That&rsquo;s my update. Thank you.</p></div>
       <div class="row">
         <button id="copy" class="pill fill" type="button">Copy</button>
         <button id="again" class="pill" type="button">Try again</button>
@@ -207,8 +215,27 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
         var s = typeof x.solution === "string" ? x.solution.trim() : "";
         if (/^still working on it\.?$/i.test(s)) s = "";
         var w = typeof x.work === "string" ? x.work.trim() : "";
-        return { work: w, challenge: x.challenge.trim(), solution: s || "Still working on it" };
+        var n = typeof x.now === "string" ? x.now.trim() : "";
+        return { work: w, challenge: x.challenge.trim(), solution: s || "Still working on it", now: s ? n : "" };
       });
+  }
+
+  var ORD = ["first", "second", "third", "fourth"];
+  var NUMW = ["", "one", "two", "three", "four"];
+  function endDot(t) { t = t.trim(); return /[.!?]$/.test(t) ? t : t + "."; }
+  function scriptLines(it, i) {
+    var out = [["The " + (ORD[i] || "next") + " challenge was:", endDot(it.challenge)]];
+    if (it.solution === "Still working on it") out.push(["", "I\u2019m still working on this one."]);
+    else out.push(["To solve it:", endDot(it.solution)]);
+    if (it.now) {
+      var nw = it.now.replace(/^now[,:]?\s+/i, "");
+      out.push(["Now,", endDot(nw.charAt(0) === "I" && /^I\b/.test(nw) ? nw : nw.charAt(0).toLowerCase() + nw.slice(1))]);
+    }
+    return out;
+  }
+  function openLine(n) {
+    return n === 1 ? "Hi everyone. This week I\u2019ll share one challenge I faced, and how I solved it."
+      : "Hi everyone. This week I\u2019ll share " + NUMW[n] + " challenges I faced, and how I solved them.";
   }
 
   function fillCards(box, data) {
@@ -216,11 +243,13 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
     data.items.forEach(function (it, i) {
       var c = el("div", "card");
       c.append(el("span", "num", (i < 9 ? "0" : "") + (i + 1)));
-      var p1 = el("p"); p1.append(el("span", "lbl", "The challenge"), el("span", "txt", it.challenge));
-      var p2 = el("p");
-      var sol = el("span", "txt" + (it.solution === "Still working on it" ? " pending" : ""), it.solution);
-      p2.append(el("span", "lbl", "How we solved it"), sol);
-      c.append(p1, p2);
+      var lines = scriptLines(it, i);
+      lines.forEach(function (ln) {
+        var p = el("p", "txt");
+        if (ln[0]) p.append(el("span", "lead", ln[0] + " "));
+        p.append(document.createTextNode(ln[1]));
+        c.append(p);
+      });
       box.append(c);
     });
   }
@@ -229,6 +258,7 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
   function render(data) {
     current = data;
     openerEl.textContent = data.opener;
+    $("openLine").textContent = openLine(data.items.length);
     fillCards(cardsEl, data);
     viewSaved.hidden = false;
   }
@@ -262,12 +292,13 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
       "- First person, plain simple words, easy to say aloud. Short sentences.",
       "- work: a few words naming the task I was doing when this happened (for example 'the login page redesign'). Empty string if not clear.",
       "- challenge: one or two sentences: what I was doing and the difficulty I faced, so it makes sense on its own (for example 'While building the login page, I did not know how ... worked').",
+      "- now: one short sentence on the result or what is better now (for example 'Now I can drive at a steady pace.'), only if the dump says or clearly implies it. Empty string otherwise.",
       "- solution: one or two sentences on how I got past it. If the dump mentions the difficulty but not how I got past it, use exactly: Still working on it",
       "- opener: one sentence I can say first, like 'This week, while working on ..., the main challenge I faced was ...'.",
       "- Skip work that went smoothly. Do not list plain task completions.",
       "",
       "Reply with only JSON in exactly this shape:",
-      '{"opener": "...", "items": [{"work": "...", "challenge": "...", "solution": "..."}]}',
+      '{"opener": "...", "items": [{"work": "...", "challenge": "...", "solution": "...", "now": "..."}]}',
       "",
       "MY DUMP:",
       text
@@ -328,8 +359,9 @@ h1 span:nth-child(1){animation-delay:.15s}h1 span:nth-child(2){animation-delay:.
 
   function plainText() {
     if (!current) return "";
-    var parts = [];
-    current.items.forEach(function (it, i) { parts.push((i + 1) + ". The challenge: " + it.challenge + "\nHow we solved it: " + it.solution); });
+    var parts = [openLine(current.items.length)];
+    current.items.forEach(function (it, i) { parts.push(scriptLines(it, i).map(function (ln) { return (ln[0] ? ln[0] + " " : "") + ln[1]; }).join("\n")); });
+    parts.push("That\u2019s my update. Thank you.");
     return parts.join("\n\n");
   }
 

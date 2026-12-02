@@ -10,11 +10,16 @@ Write everything you remember from your week, in any language, however messy. We
 
 1. Type or paste everything you remember from the week.
 2. Press the arrow (or ⌘ + Enter). A spinner shows while your week is read.
-3. A separate results page opens with numbered cards. Each card shows only two things:
-   - **The challenge** – what you were doing and the difficulty you faced
-   - **How we solved it** – what you did to get past it (or *Still working on it*)
+3. A separate results page opens with a ready-to-read script:
+   - **Start with** – an opening line, e.g. *"Hi everyone. This week I'll share two challenges I faced, and how I solved them."*
+   - One card per point:
+     - **The first challenge was:** what you were doing and the difficulty you faced
+     - **To solve it:** what you did to get past it (or *I'm still working on this one*)
+     - **Now,** the result – shown only when your notes mention one
+   - **End with** – *"That's my update. Thank you."*
+   - Speaking tips at the top: start each point a little higher, let each sentence fall to a firm end, pause instead of "uh".
 4. On the results page:
-   - **Copy** – copies a numbered list of the challenges and how they were solved
+   - **Copy** – copies the whole script, from the opening line to the closing line
    - **Try again** – goes back and runs the analysis again
    - **Reset** – clears everything and returns to an empty box
    - **← Back** (or the browser's back button) – returns to your notes
