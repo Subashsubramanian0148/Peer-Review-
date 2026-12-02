@@ -9,8 +9,16 @@ Write everything you remember from your week, in any language, however messy. We
 ## How it works
 
 1. Type or paste everything you remember from the week.
-2. Press the arrow (or ⌘ + Enter).
-3. Get an opener line plus cards of **While working on → Challenge I faced → How I overcame it**, ready to copy.
+2. Press the arrow (or ⌘ + Enter). A spinner shows while your week is read.
+3. A separate results page opens with numbered cards. Each card shows only two things:
+   - **The challenge** – what you were doing and the difficulty you faced
+   - **How we solved it** – what you did to get past it (or *Still working on it*)
+4. On the results page:
+   - **Copy** – copies a numbered list of the challenges and how they were solved
+   - **Try again** – goes back and runs the analysis again
+   - **Reset** – clears everything and returns to an empty box
+   - **← Back** (or the browser's back button) – returns to your notes
+5. When you reopen the app, a **See this week's result →** link takes you back to this week's saved result.
 
 ## Files
 
